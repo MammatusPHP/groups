@@ -27,6 +27,7 @@ use function file_get_contents;
 use function file_put_contents;
 use function mkdir;
 use function rmdir;
+use function strtr;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -226,12 +227,11 @@ final class PluginTest extends TestCase
         self::assertIsString($content);
 
         // A normal group only runs in its own deployment, not in the other normal groups' ones
-        // The Twig template renders arrays with newlines, so check for key order
-        self::assertStringContainsString("'alpha' => [\n                'alpha',\n                ]", $content);
-        self::assertStringContainsString("'beta' => [\n                'beta',\n                ]", $content);
+        self::assertStringContainsString("'alpha' => ['alpha'],", $content);
+        self::assertStringContainsString("'beta' => ['beta'],", $content);
         // Daemon groups should list normal groups in sorted order
-        self::assertStringContainsString("'music' => [\n                'alpha',\n                'beta',\n                ]", $content);
-        self::assertStringContainsString("'video' => [\n                'alpha',\n                'beta',\n                ]", $content);
+        self::assertStringContainsString("'music' => ['alpha', 'beta'],", $content);
+        self::assertStringContainsString("'video' => ['alpha', 'beta'],", $content);
 
         $this->removeDirectory($tempDir);
     }
@@ -320,6 +320,67 @@ final class PluginTest extends TestCase
         self::assertIsString($content);
         self::assertStringContainsString("'app'", $content);
         self::assertStringContainsString("'music'", $content);
+
+        $this->removeDirectory($tempDir);
+    }
+
+    /**
+     * The generated classes in src are checked by our code style tools, so matching them means the templates are in style
+     */
+    #[Test]
+    public function compileGeneratesCodeInStyle(): void
+    {
+        $plugin = new Plugin();
+
+        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
+        mkdir($tempDir . '/etc/generated_templates', recursive: true);
+
+        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+
+        $plugin->compile(
+            $tempDir,
+            new Group(new GroupAttribute(Type::Daemon, 'music')),
+            new Group(new GroupAttribute(Type::Normal, 'test-group')),
+            new LifeCycleHandler(LifeIsLife::class),
+        );
+
+        self::assertFileEquals(__DIR__ . '/../../src/Groups.php', $tempDir . '/src/Groups.php');
+
+        // The property name depends on the order the filesystem lists our groups in, and that differs per platform
+        $spawnDaemons = file_get_contents(__DIR__ . '/../../src/SpawnDaemons.php');
+        self::assertIsString($spawnDaemons);
+        self::assertStringEqualsFile($tempDir . '/src/SpawnDaemons.php', strtr($spawnDaemons, ['$b,' => '$a,', '->b->' => '->a->']));
+
+        $this->removeDirectory($tempDir);
+    }
+
+    #[Test]
+    public function compileWithHandlerSharingItsShortNameWithAnImport(): void
+    {
+        $plugin = new Plugin();
+
+        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
+        mkdir($tempDir . '/etc/generated_templates', recursive: true);
+
+        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+
+        $plugin->compile(
+            $tempDir,
+            new Group(new GroupAttribute(Type::Daemon, 'music')),
+            new LifeCycleHandler(Shutdown::class),
+        );
+
+        foreach (['Groups', 'SpawnDaemons'] as $class) {
+            $content = file_get_contents($tempDir . '/src/' . $class . '.php');
+            self::assertIsString($content);
+            self::assertStringContainsString('use Mammatus\LifeCycleEvents\Shutdown;', $content);
+            self::assertStringNotContainsString('use ' . Shutdown::class . ';', $content);
+            self::assertStringContainsString(' \\' . Shutdown::class, $content);
+        }
 
         $this->removeDirectory($tempDir);
     }
