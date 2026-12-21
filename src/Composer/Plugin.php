@@ -20,7 +20,6 @@ use WyriHaximus\Composer\GenerativePluginTooling\LogStages;
 
 use function array_filter;
 use function array_key_exists;
-use function array_unique;
 use function array_unshift;
 use function ksort;
 use function sort;
@@ -154,41 +153,35 @@ final class Plugin implements GenerativePlugin
      */
     private function buildLoopUpMap(array $groups): array
     {
-        $loopUpMap = [];
+        $daemons = [];
+        $normals = [];
 
         foreach ($groups as $group) {
             if (! array_key_exists('group', $group)) {
                 continue;
             }
 
-            if ($group['group']->group->type !== Type::Daemon) {
+            if ($group['group']->group->type === Type::Daemon) {
+                $daemons[] = $group['group']->group->name;
                 continue;
             }
 
-            $loopUpMap[$group['group']->group->name] = [];
+            $normals[] = $group['group']->group->name;
         }
 
-        foreach ($groups as $group) {
-            if (! array_key_exists('group', $group)) {
-                continue;
-            }
+        sort($normals);
 
-            if ($group['group']->group->type !== Type::Normal) {
-                continue;
-            }
+        // A daemon runs in every normal group, while a normal group only runs in its own
+        $loopUpMap = [];
+        foreach ($daemons as $daemon) {
+            $loopUpMap[$daemon] = $normals;
+        }
 
-            $loopUpMap[$group['group']->group->name] = [$group['group']->group->name];
-            foreach ($loopUpMap as $daemonName => $unUsed) {
-                $loopUpMap[$daemonName][] = $group['group']->group->name;
-            }
+        foreach ($normals as $normal) {
+            $loopUpMap[$normal] = [$normal];
         }
 
         ksort($loopUpMap);
-
-        foreach ($loopUpMap as $daemonName => $daemons) {
-            $loopUpMap[$daemonName] = array_unique($daemons);
-            sort($loopUpMap[$daemonName]);
-        }
 
         return $loopUpMap;
     }
