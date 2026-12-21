@@ -15,7 +15,7 @@ use WyriHaximus\Composer\GenerativePluginTooling\Helper\Order;
 
 final class Installer implements PluginInterface, EventSubscriberInterface
 {
-    /** @return array<string, array<int, int|string>> */
+    /** @return array<string, array<array{0: string, 1?: int}>|array{0: string, 1?: int}|string> */
     public static function getSubscribedEvents(): array
     {
         return [ScriptEvents::PRE_AUTOLOAD_DUMP => ['findGroups', Order::LAST]];
