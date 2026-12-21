@@ -8,6 +8,7 @@ use Mammatus\Groups\Attributes\Group as GroupAttribute;
 use Mammatus\Groups\Contracts\LifeCycleHandler as LifeCycleHandlerContract;
 use Mammatus\Groups\Fallback\DealingWIthLife;
 use Mammatus\Groups\Type;
+use RuntimeException;
 use WyriHaximus\Composer\GenerativePluginTooling\Filter\Class\HasAttributes;
 use WyriHaximus\Composer\GenerativePluginTooling\Filter\Class\ImplementsInterface;
 use WyriHaximus\Composer\GenerativePluginTooling\Filter\Operators\LogicalOr;
@@ -22,8 +23,10 @@ use function array_filter;
 use function array_key_exists;
 use function array_unshift;
 use function ksort;
-use function sort;
+use function sprintf;
 use function str_increment;
+
+use const SORT_STRING;
 
 final class Plugin implements GenerativePlugin
 {
@@ -75,6 +78,7 @@ final class Plugin implements GenerativePlugin
                 continue;
             }
 
+            $groups[$item->group->name] = ['group' => $item, 'handlers' => []];
             if ($item->group->type !== Type::Normal) {
                 continue;
             }
@@ -85,7 +89,7 @@ final class Plugin implements GenerativePlugin
         if (! $hasNormalGroup) {
             Remove::directoryContentsOnlyIfItExists($rootPath . '/src/Fallback');
 
-            array_unshift($items, new Group(new GroupAttribute(Type::Normal, 'app')));
+            $groups += ['app' => ['group' => new Group(new GroupAttribute(Type::Normal, 'app')), 'handlers' => []]];
             array_unshift($items, new LifeCycleHandler(DealingWIthLife::class));
 
             TwigFile::render(
@@ -96,28 +100,22 @@ final class Plugin implements GenerativePlugin
         }
 
         foreach ($items as $item) {
-            if ($item instanceof Group) {
-                if (! array_key_exists($item->group->name, $groups)) {
-                    $groups[$item->group->name] = [
-                        'handlers' => [],
-                    ];
-                }
-
-                $groups[$item->group->name]['group'] = $item;
-            }
-
             if (! ($item instanceof LifeCycleHandler)) {
                 continue;
             }
 
-            if (! array_key_exists($item->lifeCycleHandler::group(), $groups)) {
-                $groups[$item->lifeCycleHandler::group()] = [
-                    'handlers' => [],
-                ];
+            $groupName = $item->lifeCycleHandler::group();
+            if (! array_key_exists($groupName, $groups)) {
+                throw new RuntimeException(sprintf('Life cycle handler %s is in group "%s", but no class in a package with extra.mammatus.has-groups set to true declares that group with #[%s]', $item->lifeCycleHandler, $groupName, GroupAttribute::class));
             }
 
-            $groups[$item->lifeCycleHandler::group()]['handlers'][] = $item;
+            // Sorted, so the generated code doesn't depend on the order the classes were found in
+            $groups[$groupName]['handlers'][$item->lifeCycleHandler] = $item;
+            ksort($groups[$groupName]['handlers']);
         }
+
+        // As strings, PHP turns group names like '9' into integers that don't sort consistently with names like '1a'
+        ksort($groups, SORT_STRING);
 
         TwigFile::render(
             $rootPath . '/etc/generated_templates/Groups.php.twig',
@@ -126,17 +124,14 @@ final class Plugin implements GenerativePlugin
         );
 
         foreach ($groups as $group) {
-            if (! array_key_exists('group', $group)) {
+            if ($group['group']->group->type !== Type::Daemon) {
                 continue;
             }
 
-            if ($group['group']->group->type === Type::Daemon) {
-                foreach ($group['handlers'] as $handler) {
-                    $daemons[$daemonPropertyName] = $handler;
-                }
+            foreach ($group['handlers'] as $handler) {
+                $daemons[$daemonPropertyName] = $handler;
+                $daemonPropertyName           = str_increment($daemonPropertyName);
             }
-
-            $daemonPropertyName = str_increment($daemonPropertyName);
         }
 
         TwigFile::render(
@@ -147,41 +142,26 @@ final class Plugin implements GenerativePlugin
     }
 
     /**
-     * @param array<array{group?: Group, handlers?: array<LifeCycleHandler>}> $groups
+     * @param array<string, array{group: Group, handlers: array<string, LifeCycleHandler>}> $groups
      *
      * @return array<string, array<int, string>>
      */
     private function buildLoopUpMap(array $groups): array
     {
-        $daemons = [];
         $normals = [];
-
         foreach ($groups as $group) {
-            if (! array_key_exists('group', $group)) {
-                continue;
-            }
-
-            if ($group['group']->group->type === Type::Daemon) {
-                $daemons[] = $group['group']->group->name;
+            if ($group['group']->group->type !== Type::Normal) {
                 continue;
             }
 
             $normals[] = $group['group']->group->name;
         }
 
-        sort($normals);
-
         // A daemon runs in every normal group, while a normal group only runs in its own
         $loopUpMap = [];
-        foreach ($daemons as $daemon) {
-            $loopUpMap[$daemon] = $normals;
+        foreach ($groups as $group) {
+            $loopUpMap[$group['group']->group->name] = $group['group']->group->type === Type::Daemon ? $normals : [$group['group']->group->name];
         }
-
-        foreach ($normals as $normal) {
-            $loopUpMap[$normal] = [$normal];
-        }
-
-        ksort($loopUpMap);
 
         return $loopUpMap;
     }

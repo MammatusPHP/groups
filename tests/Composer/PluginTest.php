@@ -12,25 +12,21 @@ use Mammatus\Groups\Composer\LifeCycleHandler;
 use Mammatus\Groups\Composer\Plugin;
 use Mammatus\Groups\Fallback\DealingWIthLife;
 use Mammatus\Groups\Type;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use ReflectionClass;
-use SplFileInfo;
+use RuntimeException;
 use WyriHaximus\Composer\GenerativePluginTooling\Filter\Operators\Class\LogicalOr;
 use WyriHaximus\Composer\GenerativePluginTooling\Filter\Package\ComposerJsonHasItemWithSpecificValue;
+use WyriHaximus\Composer\GenerativePluginTooling\Item as ItemContract;
 use WyriHaximus\Composer\GenerativePluginTooling\LogStages;
 use WyriHaximus\TestUtilities\TestCase;
 
+use function array_reverse;
 use function copy;
 use function file_get_contents;
 use function file_put_contents;
 use function mkdir;
-use function rmdir;
-use function strtr;
-use function sys_get_temp_dir;
-use function uniqid;
-use function unlink;
 
 final class PluginTest extends TestCase
 {
@@ -82,12 +78,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         $plugin->compile($tempDir);
 
@@ -98,8 +89,7 @@ final class PluginTest extends TestCase
         $content = file_get_contents($tempDir . '/src/Groups.php');
         self::assertIsString($content);
         self::assertStringContainsString('final class Groups', $content);
-
-        $this->removeDirectory($tempDir);
+        self::assertStringContainsString('DealingWIthLife::class', $content);
     }
 
     #[Test]
@@ -107,8 +97,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
+        $tempDir = $this->copyTemplatesToTmpDir();
         mkdir($tempDir . '/src', recursive: true);
         mkdir($tempDir . '/src/Fallback', recursive: true);
 
@@ -116,10 +105,6 @@ final class PluginTest extends TestCase
         file_put_contents($tempDir . '/src/Groups.php', 'old');
         file_put_contents($tempDir . '/src/SpawnDaemons.php', 'old');
         file_put_contents($tempDir . '/src/Fallback/old.php', 'old');
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
 
         $groupAttribute = new GroupAttribute(Type::Normal, 'app');
         $group          = new Group($groupAttribute);
@@ -135,8 +120,6 @@ final class PluginTest extends TestCase
         $content = file_get_contents($tempDir . '/src/Groups.php');
         self::assertIsString($content);
         self::assertStringContainsString('final class Groups', $content);
-
-        $this->removeDirectory($tempDir);
     }
 
     #[Test]
@@ -144,12 +127,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         $normalGroupAttribute = new GroupAttribute(Type::Normal, 'app');
         $normalGroup          = new Group($normalGroupAttribute);
@@ -170,8 +148,6 @@ final class PluginTest extends TestCase
         $spawnContent = file_get_contents($tempDir . '/src/SpawnDaemons.php');
         self::assertIsString($spawnContent);
         self::assertStringContainsString('LifeIsLife', $spawnContent);
-
-        $this->removeDirectory($tempDir);
     }
 
     #[Test]
@@ -179,12 +155,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         // Pass a DealingWIthLife handler - it should be filtered out by array_filter
         $dealingWIthLifeHandler = new LifeCycleHandler(DealingWIthLife::class);
@@ -195,8 +166,6 @@ final class PluginTest extends TestCase
         self::assertFileExists($tempDir . '/src/Groups.php');
         self::assertFileExists($tempDir . '/src/SpawnDaemons.php');
         self::assertFileExists($tempDir . '/src/Fallback/DealingWIthLife.php');
-
-        $this->removeDirectory($tempDir);
     }
 
     #[Test]
@@ -204,14 +173,9 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
+        $tempDir = $this->copyTemplatesToTmpDir();
 
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
-
-        // Multiple normal and daemon groups, out of order and mixed, to trigger the sorting in buildLoopUpMap
+        // Multiple normal and daemon groups, out of order and mixed, so the groups have to be sorted by name
         $normalGroup1 = new Group(new GroupAttribute(Type::Normal, 'beta'));
         $daemonGroup1 = new Group(new GroupAttribute(Type::Daemon, 'video'));
         $normalGroup2 = new Group(new GroupAttribute(Type::Normal, 'alpha'));
@@ -232,33 +196,6 @@ final class PluginTest extends TestCase
         // Daemon groups should list normal groups in sorted order
         self::assertStringContainsString("'music' => ['alpha', 'beta'],", $content);
         self::assertStringContainsString("'video' => ['alpha', 'beta'],", $content);
-
-        $this->removeDirectory($tempDir);
-    }
-
-    #[Test]
-    public function compileWithNonGroupItem(): void
-    {
-        $plugin = new Plugin();
-
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
-
-        // Pass a LifeCycleHandler without a Group - triggers continue in first foreach
-        $handler = new LifeCycleHandler(LifeIsLife::class);
-
-        $plugin->compile($tempDir, $handler);
-
-        // No normal group, so fallback is triggered
-        self::assertFileExists($tempDir . '/src/Groups.php');
-        self::assertFileExists($tempDir . '/src/SpawnDaemons.php');
-        self::assertFileExists($tempDir . '/src/Fallback/DealingWIthLife.php');
-
-        $this->removeDirectory($tempDir);
     }
 
     #[Test]
@@ -266,19 +203,14 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         // LifeCycleHandler first (non-Group), then a Normal Group
         // If continue→break, the loop would stop at the handler and miss the group
         $handler     = new LifeCycleHandler(LifeIsLife::class);
         $normalGroup = new Group(new GroupAttribute(Type::Normal, 'app'));
 
-        $plugin->compile($tempDir, $handler, $normalGroup);
+        $plugin->compile($tempDir, $handler, $normalGroup, new Group(new GroupAttribute(Type::Daemon, 'music')));
 
         // The normal group should be found, so no fallback DealingWIthLife template
         self::assertFileExists($tempDir . '/src/Groups.php');
@@ -288,8 +220,6 @@ final class PluginTest extends TestCase
         $content = file_get_contents($tempDir . '/src/Groups.php');
         self::assertIsString($content);
         self::assertStringContainsString("'app'", $content);
-
-        $this->removeDirectory($tempDir);
     }
 
     #[Test]
@@ -297,12 +227,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         // Daemon group first (non-Normal), then Normal group
         // If continue→break on line 81, the loop would stop at daemon and miss the normal group
@@ -320,8 +245,6 @@ final class PluginTest extends TestCase
         self::assertIsString($content);
         self::assertStringContainsString("'app'", $content);
         self::assertStringContainsString("'music'", $content);
-
-        $this->removeDirectory($tempDir);
     }
 
     /**
@@ -332,12 +255,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         $plugin->compile(
             $tempDir,
@@ -347,13 +265,7 @@ final class PluginTest extends TestCase
         );
 
         self::assertFileEquals(__DIR__ . '/../../src/Groups.php', $tempDir . '/src/Groups.php');
-
-        // The property name depends on the order the filesystem lists our groups in, and that differs per platform
-        $spawnDaemons = file_get_contents(__DIR__ . '/../../src/SpawnDaemons.php');
-        self::assertIsString($spawnDaemons);
-        self::assertStringEqualsFile($tempDir . '/src/SpawnDaemons.php', strtr($spawnDaemons, ['$b,' => '$a,', '->b->' => '->a->']));
-
-        $this->removeDirectory($tempDir);
+        self::assertFileEquals(__DIR__ . '/../../src/SpawnDaemons.php', $tempDir . '/src/SpawnDaemons.php');
     }
 
     #[Test]
@@ -361,12 +273,7 @@ final class PluginTest extends TestCase
     {
         $plugin = new Plugin();
 
-        $tempDir = sys_get_temp_dir() . '/plugin_test_' . uniqid();
-        mkdir($tempDir . '/etc/generated_templates', recursive: true);
-
-        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
-        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+        $tempDir = $this->copyTemplatesToTmpDir();
 
         $plugin->compile(
             $tempDir,
@@ -381,28 +288,89 @@ final class PluginTest extends TestCase
             self::assertStringNotContainsString('use ' . Shutdown::class . ';', $content);
             self::assertStringContainsString(' \\' . Shutdown::class, $content);
         }
-
-        $this->removeDirectory($tempDir);
     }
 
-    private function removeDirectory(string $dir): void
+    #[Test]
+    public function compileSpawnsEveryHandlerOfADaemonGroup(): void
     {
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST,
+        $tempDir = $this->copyTemplatesToTmpDir();
+
+        // The normal group sorts first, it must not use up a property name
+        (new Plugin())->compile(
+            $tempDir,
+            new Group(new GroupAttribute(Type::Normal, 'app')),
+            new Group(new GroupAttribute(Type::Daemon, 'music')),
+            new LifeCycleHandler(Shutdown::class),
+            new LifeCycleHandler(LifeIsLife::class),
         );
 
-        foreach ($iterator as $file) {
-            /** @var SplFileInfo $file */
-            $path  = $file->getPathname();
-            $isDir = $file->isDir();
-            if ($isDir) {
-                rmdir($path);
-            } else {
-                unlink($path);
-            }
-        }
+        $content = file_get_contents($tempDir . '/src/SpawnDaemons.php');
+        self::assertIsString($content);
+        self::assertStringContainsString("private readonly LifeIsLife \$a,\n        private readonly \\" . Shutdown::class . ' $b,', $content);
+        self::assertStringContainsString("\$this->a->start();\n        \$this->b->start();", $content);
+        self::assertStringContainsString("\$this->a->stop();\n        \$this->b->stop();", $content);
+    }
 
-        rmdir($dir);
+    /** @return iterable<string, array<ItemContract>> */
+    public static function provideItemsInDiscoveryOrder(): iterable
+    {
+        yield 'groups and handlers mixed' => [
+            new Group(new GroupAttribute(Type::Normal, 'beta')),
+            new Group(new GroupAttribute(Type::Daemon, 'music')),
+            new LifeCycleHandler(Shutdown::class),
+            new Group(new GroupAttribute(Type::Normal, 'alpha')),
+            new LifeCycleHandler(LifeIsLife::class),
+        ];
+
+        yield 'numeric group names' => [
+            new Group(new GroupAttribute(Type::Normal, '9')),
+            new Group(new GroupAttribute(Type::Normal, '10')),
+            new Group(new GroupAttribute(Type::Normal, '1a')),
+            new Group(new GroupAttribute(Type::Daemon, 'music')),
+            new LifeCycleHandler(LifeIsLife::class),
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('provideItemsInDiscoveryOrder')]
+    public function compileGeneratesTheSameCodeWhateverOrderItemsArriveIn(ItemContract ...$items): void
+    {
+        $given    = $this->copyTemplatesToTmpDir('given');
+        $reversed = $this->copyTemplatesToTmpDir('reversed');
+        (new Plugin())->compile($given, ...$items);
+        (new Plugin())->compile($reversed, ...array_reverse($items));
+
+        self::assertFileEquals($given . '/src/Groups.php', $reversed . '/src/Groups.php');
+        self::assertFileEquals($given . '/src/SpawnDaemons.php', $reversed . '/src/SpawnDaemons.php');
+    }
+
+    /** @return iterable<string, array<ItemContract>> */
+    public static function provideItemsWithAHandlerInAnUndeclaredGroup(): iterable
+    {
+        yield 'next to a normal group' => [new Group(new GroupAttribute(Type::Normal, 'app')), new LifeCycleHandler(LifeIsLife::class)];
+        yield 'falling back to the app group' => [new LifeCycleHandler(LifeIsLife::class)];
+        yield 'with a group only differing in case' => [new Group(new GroupAttribute(Type::Daemon, 'Music')), new LifeCycleHandler(LifeIsLife::class)];
+    }
+
+    #[Test]
+    #[DataProvider('provideItemsWithAHandlerInAnUndeclaredGroup')]
+    public function compileFailsOnAHandlerInAnUndeclaredGroup(ItemContract ...$items): void
+    {
+        self::expectException(RuntimeException::class);
+        self::expectExceptionMessageIs('Life cycle handler ' . LifeIsLife::class . ' is in group "music", but no class in a package with extra.mammatus.has-groups set to true declares that group with #[' . GroupAttribute::class . ']');
+
+        (new Plugin())->compile($this->copyTemplatesToTmpDir(), ...$items);
+    }
+
+    private function copyTemplatesToTmpDir(string $name = 'plugin'): string
+    {
+        $tempDir = $this->getTmpDir() . $name;
+        mkdir($tempDir . '/etc/generated_templates', recursive: true);
+
+        copy(__DIR__ . '/../../etc/generated_templates/Groups.php.twig', $tempDir . '/etc/generated_templates/Groups.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
+        copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
+
+        return $tempDir;
     }
 }
