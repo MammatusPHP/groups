@@ -19,10 +19,7 @@
         "@default": true,
         "FunctionCallRemoval": {
             "ignore": [
-                "WyriHaximus\\TestUtilities\\TestCase::waitUntilTheNextSecond",
-                "Mammatus\\Groups\\Composer\\Plugin::buildLoopUpMap::184",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::88",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::89"
+                "WyriHaximus\\TestUtilities\\TestCase::waitUntilTheNextSecond"
             ]
         },
         "MethodCallRemoval": {
@@ -30,9 +27,9 @@
                 "WyriHaximus\\TestUtilities\\TestCase::tearDown",
                 "WyriHaximus\\Composer\\GenerativePluginTooling\\Helper\\Remove::fileOnlyIfItExists",
                 "WyriHaximus\\Composer\\GenerativePluginTooling\\Helper\\Remove::directoryContentsOnlyIfItExists",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::65",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::66",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::86"
+                "Mammatus\\Groups\\Composer\\Plugin::compile::68",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::69",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::90"
             ]
         },
         "ReturnRemoval": {
@@ -42,9 +39,7 @@
         },
         "Continue_": {
             "ignore": [
-                "WyriHaximus\\TestUtilities\\TestCase::rmdir",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::130",
-                "Mammatus\\Groups\\Composer\\Plugin::buildLoopUpMap::161"
+                "WyriHaximus\\TestUtilities\\TestCase::rmdir"
             ]
         },
         "TrueValue": {
@@ -75,22 +70,22 @@
         },
         "UnwrapArrayFilter": {
             "ignore": [
-                "Mammatus\\Groups\\Composer\\Plugin::compile::63"
+                "Mammatus\\Groups\\Composer\\Plugin::compile::66"
             ]
         },
         "Concat": {
             "ignore": [
-                "Mammatus\\Groups\\Composer\\Plugin::compile::65",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::66",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::86"
+                "Mammatus\\Groups\\Composer\\Plugin::compile::68",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::69",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::90"
             ]
         },
         "ConcatOperandRemoval": {
             "ignore": [
-                "Mammatus\\Groups\\Composer\\Plugin::compile::65",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::66",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::86",
-                "Mammatus\\Groups\\Composer\\Plugin::compile::92"
+                "Mammatus\\Groups\\Composer\\Plugin::compile::68",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::69",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::90",
+                "Mammatus\\Groups\\Composer\\Plugin::compile::96"
             ]
         }
     },
