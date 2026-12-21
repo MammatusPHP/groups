@@ -190,7 +190,7 @@ final class PluginTest extends TestCase
         $content = file_get_contents($tempDir . '/src/Groups.php');
         self::assertIsString($content);
 
-        // A normal group only runs in its own deployment, not in the other normal groups' ones
+        // A normal group runs in its own deployment, not in those of the other normal groups
         self::assertStringContainsString("'alpha' => ['alpha'],", $content);
         self::assertStringContainsString("'beta' => ['beta'],", $content);
         // Daemon groups should list normal groups in sorted order
