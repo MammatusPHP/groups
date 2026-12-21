@@ -210,14 +210,14 @@ final class PluginTest extends TestCase
         copy(__DIR__ . '/../../etc/generated_templates/SpawnDaemons.php.twig', $tempDir . '/etc/generated_templates/SpawnDaemons.php.twig');
         copy(__DIR__ . '/../../etc/generated_templates/DealingWIthLife.php.twig', $tempDir . '/etc/generated_templates/DealingWIthLife.php.twig');
 
-        // Multiple normal groups and daemon groups to trigger sorting/dedup in buildLoopUpMap
-        $normalGroup1 = new Group(new GroupAttribute(Type::Normal, 'alpha'));
-        $normalGroup2 = new Group(new GroupAttribute(Type::Normal, 'beta'));
-        $daemonGroup1 = new Group(new GroupAttribute(Type::Daemon, 'music'));
-        $daemonGroup2 = new Group(new GroupAttribute(Type::Daemon, 'video'));
+        // Multiple normal and daemon groups, out of order and mixed, to trigger the sorting in buildLoopUpMap
+        $normalGroup1 = new Group(new GroupAttribute(Type::Normal, 'beta'));
+        $daemonGroup1 = new Group(new GroupAttribute(Type::Daemon, 'video'));
+        $normalGroup2 = new Group(new GroupAttribute(Type::Normal, 'alpha'));
+        $daemonGroup2 = new Group(new GroupAttribute(Type::Daemon, 'music'));
         $handler1     = new LifeCycleHandler(LifeIsLife::class);
 
-        $plugin->compile($tempDir, $normalGroup1, $normalGroup2, $daemonGroup1, $daemonGroup2, $handler1);
+        $plugin->compile($tempDir, $normalGroup1, $daemonGroup1, $normalGroup2, $daemonGroup2, $handler1);
 
         self::assertFileExists($tempDir . '/src/Groups.php');
         self::assertFileExists($tempDir . '/src/SpawnDaemons.php');
@@ -225,9 +225,9 @@ final class PluginTest extends TestCase
         $content = file_get_contents($tempDir . '/src/Groups.php');
         self::assertIsString($content);
 
-        // Verify loopUpMap is sorted (ksort) - alpha comes before beta, music before video
+        // A normal group only runs in its own deployment, not in the other normal groups' ones
         // The Twig template renders arrays with newlines, so check for key order
-        self::assertStringContainsString("'alpha' => [\n                'alpha',\n                'beta',\n                ]", $content);
+        self::assertStringContainsString("'alpha' => [\n                'alpha',\n                ]", $content);
         self::assertStringContainsString("'beta' => [\n                'beta',\n                ]", $content);
         // Daemon groups should list normal groups in sorted order
         self::assertStringContainsString("'music' => [\n                'alpha',\n                'beta',\n                ]", $content);
