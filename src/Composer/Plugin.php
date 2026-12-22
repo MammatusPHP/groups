@@ -157,7 +157,7 @@ final class Plugin implements GenerativePlugin
             $normals[] = $group['group']->group->name;
         }
 
-        // A daemon runs in every normal group, while a normal group only runs in its own
+        // A daemon runs in every normal group, while a normal group runs in its own and no other
         $loopUpMap = [];
         foreach ($groups as $group) {
             $loopUpMap[$group['group']->group->name] = $group['group']->group->type === Type::Daemon ? $normals : [$group['group']->group->name];
