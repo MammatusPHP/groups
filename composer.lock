@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b29d64bf4be5a93bc0798e4083469add",
+    "content-hash": "c91d5e14f20423d34b740a0dc588c37a",
     "packages": [
         {
             "name": "jetbrains/phpstorm-stubs",
@@ -11798,16 +11798,16 @@
         },
         {
             "name": "wyrihaximus/broadcast",
-            "version": "2.7.0",
+            "version": "2.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WyriHaximus/php-broadcast.git",
-                "reference": "21aee3bee54c732daef52510bb682c6f814cecc0"
+                "reference": "bcb6fecb6a7f6294bd7ad08d149bacf5f1ed9d0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WyriHaximus/php-broadcast/zipball/21aee3bee54c732daef52510bb682c6f814cecc0",
-                "reference": "21aee3bee54c732daef52510bb682c6f814cecc0",
+                "url": "https://api.github.com/repos/WyriHaximus/php-broadcast/zipball/bcb6fecb6a7f6294bd7ad08d149bacf5f1ed9d0f",
+                "reference": "bcb6fecb6a7f6294bd7ad08d149bacf5f1ed9d0f",
                 "shasum": ""
             },
             "require": {
@@ -11817,23 +11817,23 @@
                 "psr/container": "^1 || ^2.0.2",
                 "psr/event-dispatcher": "^1.0.0",
                 "psr/log": "^1.1 || ^2 || ^3.0.2",
-                "react/async": "^4.3",
+                "react/async": "^4.3.0",
                 "react/promise": "^3.3.0",
                 "roave/better-reflection": "^6.66.0",
                 "wyrihaximus/broadcast-contracts": "^1.3.0",
-                "wyrihaximus/generative-composer-plugin-tooling": "^1.6.0"
+                "wyrihaximus/generative-composer-plugin-tooling": "^1.9.3"
             },
             "require-dev": {
                 "pimple/pimple": "^3.6.0",
                 "react/promise-timer": "^1.11.0",
                 "shipmonk/dead-code-detector": "^0.14.1 || ^0.15.0 || ^1.0.0",
                 "the-orville/exceptions": "dev-master",
-                "wyrihaximus/async-test-utilities": "^12.2.0",
-                "wyrihaximus/makefiles": "^0.10.4",
-                "wyrihaximus/phpstan-react": "^2.0.0"
+                "wyrihaximus/async-test-utilities": "^14.10.0",
+                "wyrihaximus/makefiles": "^0.16.4",
+                "wyrihaximus/phpstan-react": "^3.1.0"
             },
             "suggest": {
-                "shipmonk/dead-code-detector": "This package supports ^0.15, ^0.14.1 by hooking in and marking all listeners as alive"
+                "shipmonk/dead-code-detector": "This package supports ^1, ^0.15, and ^0.14.1 by hooking in and marking all listeners as alive"
             },
             "type": "composer-plugin",
             "extra": {
@@ -11861,7 +11861,7 @@
             "description": "✨ Statically on composer install/update compiled (async) event dispatcher",
             "support": {
                 "issues": "https://github.com/WyriHaximus/php-broadcast/issues",
-                "source": "https://github.com/WyriHaximus/php-broadcast/tree/2.7.0"
+                "source": "https://github.com/WyriHaximus/php-broadcast/tree/2.7.1"
             },
             "funding": [
                 {
@@ -11869,8 +11869,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-04-24T21:38:25+00:00",
-            "published-time": "2026-04-24T21:46:50+00:00"
+            "time": "2026-12-30T12:32:21+00:00",
+            "published-time": "2026-12-30T12:34:01+00:00"
         },
         {
             "name": "wyrihaximus/coding-standard",
