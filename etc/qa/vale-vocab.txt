@@ -772,6 +772,7 @@ bool
 boolval
 both
 bounded
+boundwize
 box
 boyscout
 broadcast
@@ -1235,6 +1236,8 @@ extension_loaded
 extract
 f32
 f64
+fast_has_parent_constructor
+fast_node_named
 fastcgi_finish_request
 fbird_blob_cancel
 fclose
@@ -1968,6 +1971,7 @@ json_last_error
 json_last_error_msg
 json_validate
 jsonlint
+jsonrecast
 justinrainbow
 key
 key_exists
@@ -2681,7 +2685,6 @@ phpdoc-parser
 phpinfo
 phpstan
 phpstan-deprecation-rules
-phpstan-extensions
 phpstan-friendly-formatter
 phpstan-mockery
 phpstan-no-safe
@@ -3426,6 +3429,8 @@ strtolower
 strtotime
 strtoupper
 strtr
+structarmed
+structarmed-config
 strval
 subagent
 subagents
