@@ -383,6 +383,7 @@ StreamBucket
 StringValue
 Stringable
 Struct
+StructArmed
 Syntax
 Testcontainers
 Text
@@ -3426,6 +3427,7 @@ strtolower
 strtotime
 strtoupper
 strtr
+structarmed
 strval
 subagent
 subagents
